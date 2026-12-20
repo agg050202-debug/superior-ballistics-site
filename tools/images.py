@@ -65,6 +65,11 @@ def main():
             hgt = round(im.height * wdt / im.width)
             im.resize((wdt, hgt), Image.LANCZOS).save(OUT / f"{name}-{wdt}.webp", "WEBP", quality=84, method=6)
         sizes[name] = [WIDTHS[-1], round(im.height * WIDTHS[-1] / im.width)]
+    # close-up of the range card on the Solution screen, for the range card presets row
+    rc = Image.open(SHOTS / FRAMES["solution"]).convert("RGB").crop((30, 1190, 1176, 2336))
+    for wdt in WIDTHS:
+        rc.resize((wdt, wdt), Image.LANCZOS).save(OUT / f"rangecard-{wdt}.webp", "WEBP", quality=86, method=6)
+    sizes["rangecard"] = [WIDTHS[-1], WIDTHS[-1]]
     icon = Image.open(ICON).convert("RGB")
     for wdt in (64, 180, 512):
         icon.resize((wdt, wdt), Image.LANCZOS).save(OUT / f"icon-{wdt}.png", "PNG", optimize=True)

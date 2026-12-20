@@ -1,5 +1,5 @@
 // Superior Ballistics website: node build.mjs  ->  docs/  (plain static HTML, no dependencies)
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,9 @@ const ICONS = {
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
   pause: '<path d="M9 6.5v11M15 6.5v11"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 10a4.25 4.25 0 0 0 0 8.5z"/>',
+  camera: '<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
 };
 const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const extLink = (href, label, cls = "") => `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${label} ${ico("ext")}<span class="sr"> (opens in a new tab)</span></a>`;
@@ -92,7 +95,8 @@ const heroHtml = `<section class="hero" id="top">
     </div>
     <div class="hero-main">
       <div class="hero-copy">
-        <h1 class="hero-name"><span class="ln"><span>Superior</span></span><span class="ln"><span>Ballistics</span></span></h1>
+        <p class="hero-brand mono">${site.name}</p>
+        <h1 class="hero-name">${C.hero.title.map((l) => `<span class="ln"><span>${esc(l)}</span></span>`).join("")}</h1>
         <p class="hero-lede">${C.hero.lede}</p>
         <div class="hero-actions">
           ${storeButton("lg")}
@@ -121,38 +125,9 @@ const statsHtml = `<section class="stats-band" aria-label="In numbers">
   </div>
 </section>`;
 
-const featuresHtml = `<section class="section" id="features">
-  <div class="wrap">
-    ${secHead("01", "Features", "One solver, from your <em>equipment</em> to the range card.")}
-    <div class="frows">
-      ${C.featureRows.map((f, i) => `<article class="frow${i % 2 ? " frow--flip" : ""}" data-reveal>
-        <div class="frow-copy">
-          <p class="kicker mono"><span>${f.code}</span>${esc(f.kicker)}</p>
-          <h3 class="frow-title">${f.title}</h3>
-          <p class="frow-text">${esc(f.text)}</p>
-          <ul class="ticks">${f.points.map((p) => `<li>${ico("check")}<span>${esc(p)}</span></li>`).join("")}</ul>
-        </div>
-        <div class="frow-media plate${f.imgs.length > 1 ? " plate--duo" : ""}">
-          <span class="plate-tag mono" aria-hidden="true">Fig. ${f.code}</span>
-          ${f.imgs.map((n, k) => phone(shot(n, { alt: f.alt[k], sizes: "(max-width: 700px) 55vw, 280px" }))).join("")}
-        </div>
-      </article>`).join("\n      ")}
-    </div>
-    <ul class="cards">
-      ${C.cards.map((c) => `<li class="card" data-reveal>${ico(c.icon, "card-ico")}<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></li>`).join("\n      ")}
-    </ul>
-  </div>
-</section>`;
-
 const last = TRAJ.rows[TRAJ.rows.length - 1];
-const howHtml = `<section class="section" id="how">
-  <div class="wrap">
-    ${secHead("02", "How it works", "Three inputs, <em>one solution</em>.", `<p class="sec-lede">Every number comes from a full six-degree-of-freedom solver running on the phone, not from a server. Set up the rifle once, enter the day, read the card.</p>`)}
-    <ol class="steps">
-      ${C.steps.map((s) => `<li class="step" data-reveal><span class="step-n mono">${s.n}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ")}
-    </ol>
-    <figure class="traj" data-traj data-reveal>
-      <figcaption class="traj-head mono"><span class="accent">Fig. 01</span> Drop against range, 0 to 1000 m · computed by the Superior Ballistics engine
+const trajFigure = `<figure class="traj" data-traj>
+      <figcaption class="traj-head mono"><span class="accent">Fig. B</span> Drop against range, from the app's engine
         <button class="btn btn--ghost btn--sm" type="button" data-replay>Replay</button></figcaption>
       <div class="traj-plot"><svg role="img" aria-label="Trajectory: the drop grows from zero at the 100 m zero to ${Math.abs(last[1]).toFixed(1)} cm at 1000 m, reached after ${last[4].toFixed(2)} s"></svg></div>
       <dl class="traj-read">
@@ -162,54 +137,87 @@ const howHtml = `<section class="section" id="how">
         <div><dt class="mono">Mach</dt><dd><b data-k="m">${last[3].toFixed(3)}</b></dd></div>
         <div><dt class="mono">Drop</dt><dd><b data-k="d">${last[1].toFixed(1).replace("-", "−")}</b><span class="mono">cm</span></dd></div>
       </dl>
-      <p class="traj-foot mono">Reference projectile · G7 BC 0.267 · 783 m/s · 100 m zero · vertical scale exaggerated</p>
+      <p class="traj-foot mono">Reference projectile · G7 0.267 · 783 m/s · 100 m zero</p>
       <script type="application/json" id="traj-data">${JSON.stringify({ sonic: TRAJ.sonic_m, rows: TRAJ.rows })}</script>
-    </figure>
+    </figure>`;
+
+const easyHtml = `<section class="section" id="easy">
+  <div class="wrap">
+    ${secHead("01", "Easy to use", "Three steps. <em>That's it.</em>")}
+    <ol class="steps">
+      ${C.steps.map((s) => `<li class="step" data-reveal><span class="step-n">${s.n}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ")}
+    </ol>
+    <ul class="chips" data-reveal>${C.easy.map((e) => `<li>${ico("check")}${esc(e)}</li>`).join("")}</ul>
+  </div>
+</section>`;
+
+const featuresHtml = `<section class="section" id="features">
+  <div class="wrap">
+    ${secHead("02", "Features", "Built for <em>precision</em>.")}
+    <div class="frows">
+      ${C.featureRows.map((f, i) => `<article class="frow${i % 2 ? " frow--flip" : ""}${f.media === "forces" ? " frow--forces" : ""}" data-reveal>
+        <div class="frow-copy">
+          <p class="kicker mono"><span>${f.code}</span>${esc(f.kicker)}</p>
+          <h3 class="frow-title">${f.title}</h3>
+          ${f.forces ? `<ul class="forces">${f.forces.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+          <ul class="ticks">${f.points.map((p) => `<li>${ico("check")}<span>${esc(p)}</span></li>`).join("")}</ul>
+        </div>
+        ${f.media === "forces"
+          ? `<div class="frow-media plate plate--chart">${trajFigure}</div>`
+          : f.media === "crop"
+          ? `<div class="frow-media plate"><span class="plate-tag mono" aria-hidden="true">Fig. ${f.code}</span><div class="crop-card">${shot(f.imgs[0], { alt: f.alt[0], sizes: "(max-width: 700px) 80vw, 420px" })}<span class="crop-tag mono">Preset · Club range</span></div></div>`
+          : `<div class="frow-media plate${f.imgs.length > 1 ? " plate--duo" : ""}">
+          <span class="plate-tag mono" aria-hidden="true">Fig. ${f.code}</span>
+          ${f.imgs.map((n, k) => phone(shot(n, { alt: f.alt[k], sizes: "(max-width: 700px) 55vw, 280px" }))).join("")}
+        </div>`}
+      </article>`).join("\n      ")}
+    </div>
+    <ul class="cards">
+      ${C.cards.map((c) => `<li class="card" data-reveal>${ico(c.icon, "card-ico")}<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></li>`).join("\n      ")}
+    </ul>
   </div>
 </section>`;
 
 const tutorialsHtml = `<section class="section" id="tutorials">
   <div class="wrap">
-    ${secHead("03", "Tutorials", "Learn it in <em>minutes</em>.", `<p class="sec-lede">Short videos of the app, each showing where to tap. They play on emafd.com.</p>`)}
+    ${secHead("03", "Tutorials", "Learn it in <em>minutes</em>.")}
     <div class="tuts">
       ${C.tutorials.map((t) => `<a class="tut" href="${site.links.tutorials}#${t.id}" target="_blank" rel="noopener" data-reveal>
         <span class="tut-media" aria-hidden="true">${shot(t.img, { alt: "", sizes: "(max-width: 700px) 90vw, 420px" })}<span class="tut-play">${ico("play")}</span><span class="tut-time mono">${t.time}</span></span>
-        <span class="tut-body"><b>${esc(t.title)}</b><span>${esc(t.text)}</span><span class="tut-link mono">Watch the video ${ico("ext")}<span class="sr"> (opens emafd.com in a new tab)</span></span></span>
+        <span class="tut-body"><b>${esc(t.title)}</b><span class="tut-link mono">Watch ${ico("ext")}<span class="sr"> (video on emafd.com, opens in a new tab)</span></span></span>
       </a>`).join("\n      ")}
     </div>
-    <p class="tut-note" data-reveal>${ico("play", "ico ico--lg")}<span>Inside the app, <b>Settings › Tutorials</b> has interactive tutorials that take you through the app itself, with no connection needed.</span></p>
   </div>
 </section>`;
 
 const cell = (v) => (v === true ? `${ico("check", "ico yes")}<span class="sr">Included</span>` : v === false ? `${ico("dash", "ico no")}<span class="sr">Not included</span>` : esc(v));
 const pricingHtml = `<section class="section" id="pricing">
   <div class="wrap">
-    ${secHead("04", "Pricing", "Free to start. <em>Pro</em> when you need more.")}
-    <p class="launch" data-reveal><i aria-hidden="true"></i><span><b>Free for everyone until ${site.paidFrom}.</b> Every feature is open while the app launches. The plans below start on ${site.paidFrom}.</span></p>
+    ${secHead("04", "Pricing", "Free to start. <em>Pro</em> for more.")}
+    <p class="launch" data-reveal><i aria-hidden="true"></i><span><b>Everything free until ${site.paidFrom}.</b></span></p>
     <div class="plans">
       ${C.plans.map((p) => `<article class="plan${p.featured ? " plan--featured" : ""}" data-reveal>
         <header><h3 class="mono">${esc(p.name)}</h3>${p.badge ? `<span class="plan-badge mono">${esc(p.badge)}</span>` : ""}</header>
         <p class="plan-price"><span class="cur">$</span>${p.price}<span class="per">${esc(p.per)}</span></p>
-        <p class="plan-note">${esc(p.note)}</p>
         <ul class="ticks ticks--sm">${p.list.map((l) => `<li>${ico("check")}<span>${esc(l)}</span></li>`).join("")}</ul>
       </article>`).join("\n      ")}
     </div>
-    <div class="compare" data-reveal>
+    <details class="compare" data-reveal>
+      <summary><span>Compare Free and Pro</span><i aria-hidden="true"></i></summary>
       <table>
-        <caption class="sr">Free and Pro compared</caption>
         <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
         <tbody>
           ${C.compare.map(([f, a, b]) => `<tr><th scope="row">${esc(f)}</th><td>${cell(a)}</td><td>${cell(b)}</td></tr>`).join("\n          ")}
         </tbody>
       </table>
-    </div>
-    <p class="fine">Prices in US dollars; the App Store shows the price in your currency. Pro is bought in the app through the App Store and charged to your Apple Account. Monthly and yearly plans renew automatically unless cancelled at least 24 hours before the end of the period; manage or cancel them in your Apple Account settings. Lifetime is a one-time purchase and does not renew. A Free user who goes above a limit keeps everything already saved. ${extLink(site.links.eula, "Terms of Use (Apple standard EULA)")} · ${extLink(site.links.privacy, "Privacy policy")}</p>
+    </details>
+    <p class="fine">USD; the App Store shows your local price. Bought in the app with your Apple Account. Subscriptions renew until cancelled; Lifetime does not renew. ${extLink(site.links.eula, "Terms of Use (EULA)")} · ${extLink(site.links.privacy, "Privacy policy")}</p>
   </div>
 </section>`;
 
 const faqHtml = `<section class="section" id="faq">
   <div class="wrap faq-wrap">
-    ${secHead("05", "FAQ", "Questions, <em>answered</em>.", `<p class="sec-lede">More on the ${extLink(site.links.support, "support page")}.</p>`)}
+    ${secHead("05", "FAQ", "Quick <em>answers</em>.", `<p class="sec-lede">More on the ${extLink(site.links.support, "support page")}.</p>`)}
     <div class="faq">
       ${C.faq.map((f) => `<details data-reveal><summary><span>${esc(f.q)}</span><i aria-hidden="true"></i></summary><div class="faq-a"><p>${f.a}</p></div></details>`).join("\n      ")}
     </div>
@@ -220,12 +228,11 @@ const supportHtml = `<section class="section contact" id="support">
   <div class="wrap">
     <div class="contact-box" data-reveal>
       <p class="sec-idx mono"><span>06</span>Support</p>
-      <h2 class="contact-title">Questions, ideas or a bug? <em>Write to us.</em></h2>
+      <h2 class="contact-title">Questions? <em>Write to us.</em></h2>
       <div class="contact-mail">
         <a class="mail" href="mailto:${site.email}">${ico("mail", "ico ico--lg")}<span>${site.email}</span></a>
         <button class="btn btn--ghost" type="button" data-copy="${site.email}">${ico("copy")}<span data-copy-label>Copy</span></button>
       </div>
-      <p class="contact-text">Please tell us your device model, the iOS version and what you did just before the problem. In the app, <b>Settings › Contact support</b> adds the app version for you. We usually answer within a few working days.</p>
       <ul class="contact-links">
         <li>${extLink(site.links.support, "Support page")}</li>
         <li>${extLink(site.links.tutorials, "Video tutorials")}</li>
@@ -236,8 +243,8 @@ const supportHtml = `<section class="section contact" id="support">
     <div class="cta" data-reveal>
       <img src="assets/img/icon-128.webp" width="88" height="88" alt="" loading="lazy">
       <div>
-        <h2>Superior Ballistics for iPhone and iPad</h2>
-        <p>${LIVE ? "Free to download. Pro when you need more." : `Coming soon to the App Store. Free for everyone until ${site.paidFrom}.`}</p>
+        <h2>Superior Ballistics</h2>
+        <p>${LIVE ? "For iPhone and iPad." : `Coming soon for iPhone and iPad. Free until ${site.paidFrom}.`}</p>
       </div>
       ${storeButton("lg")}
     </div>
@@ -310,8 +317,8 @@ ${navHtml}
 <main id="main">
 ${heroHtml}
 ${statsHtml}
+${easyHtml}
 ${featuresHtml}
-${howHtml}
 ${tutorialsHtml}
 ${pricingHtml}
 ${faqHtml}
@@ -337,7 +344,9 @@ const notFound = `${head(`Page not found · ${site.name}`, site.description)}
 `;
 
 // ------------------------------------------------------------------ write
-rmSync(OUT, { recursive: true, force: true });
+// empty docs/ but keep the folder itself (a server or editor may hold it open)
+mkdirSync(OUT, { recursive: true });
+for (const f of readdirSync(OUT)) rmSync(join(OUT, f), { recursive: true, force: true });
 mkdirSync(join(OUT, "assets/img"), { recursive: true });
 cpSync(join(SRC, "assets/site.css"), join(OUT, "assets/site.css"));
 cpSync(join(SRC, "assets/site.js"), join(OUT, "assets/site.js"));

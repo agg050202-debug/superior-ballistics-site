@@ -11,7 +11,6 @@ const OUT = join(ROOT, "docs");
 const { site } = C;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const strip = (s) => String(s).replace(/<[^>]+>/g, "");
 const read = (p) => readFileSync(join(SRC, p), "utf8");
 const VERSION = createHash("sha1").update(read("assets/site.css") + read("assets/site.js") + read("content.mjs")).digest("hex").slice(0, 8);
 const SIZES = JSON.parse(read("assets/img/sizes.json"));
@@ -22,231 +21,191 @@ const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   ext: '<path d="M8 16 16 8M9 8h7v7"/>',
   check: '<path d="m5 12.5 4.2 4L19 7"/>',
-  dash: '<path d="M7 12h10"/>',
-  card: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10M3.5 14.5h17"/>',
-  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/>',
-  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/>',
-  offline: '<path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.5a3 3 0 0 1 4 0"/><circle cx="12" cy="19.5" r=".6" fill="currentColor"/><path d="m4 4 16 16"/>',
-  play: '<circle cx="12" cy="12" r="8.5"/><path d="m10 8.8 5.2 3.2-5.2 3.2z"/>',
-  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.6 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.6-3.6-8.5s1-5.9 3.6-8.5z"/>',
-  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
-  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
-  pause: '<path d="M9 6.5v11M15 6.5v11"/>',
-  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 10a4.25 4.25 0 0 0 0 8.5z"/>',
-  camera: '<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  box: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+  angle: '<path d="M4 19h16M4 19 16 6"/><path d="M10 19a6 6 0 0 0-1.6-4.1"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  offline: '<path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.5a3 3 0 0 1 4 0"/><path d="m4 4 16 16"/>',
+  share: '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/>',
+  play: '<path d="m9 6.5 9 5.5-9 5.5z"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
 };
-const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
-const extLink = (href, label, cls = "") => `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${label} ${ico("ext")}<span class="sr"> (opens in a new tab)</span></a>`;
+const ico = (k, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+const extLink = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}<span class="sr"> (opens in a new tab)</span></a>`;
 
-// ------------------------------------------------------------------ pieces
-function shot(name, { alt = "", eager = false, sizes = "(max-width: 700px) 60vw, 320px" } = {}) {
+function shot(name, { alt = "", eager = false, sizes = "300px" } = {}) {
   const [w, h] = SIZES[name];
   return `<img src="assets/img/${name}-640.webp" srcset="assets/img/${name}-360.webp 360w, assets/img/${name}-640.webp 640w" sizes="${sizes}" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
-const phone = (inner, cls = "") => `<div class="phone${cls ? " " + cls : ""}"><div class="phone-screen">${inner}</div></div>`;
+const phone = (inner, cls = "") => `<div class="phone${cls ? " " + cls : ""}"><div class="screen">${inner}</div></div>`;
 
-const BADGE = existsSync(join(SRC, "assets/img/app-store-badge.svg"));
-function storeButton(size = "lg") {
-  if (C.APP_STORE_URL && BADGE) {
-    return `<a class="store-badge store-badge--${size}" href="${esc(C.APP_STORE_URL)}" target="_blank" rel="noopener"><img src="assets/img/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>`;
+// ------------------------------------------------------------------ store buttons
+// Neutral buttons, no Apple or Google logos. With a URL and an official badge file in
+// src/assets/img/ (app-store-badge.svg, google-play-badge.svg), the badge is used instead.
+const STORES = [
+  { key: "app", url: C.APP_STORE_URL, small: "Download on the", big: "App Store", badge: "app-store-badge.svg", alt: "Download on the App Store" },
+  { key: "play", url: C.GOOGLE_PLAY_URL, small: "Get it on", big: "Google Play", badge: "google-play-badge.svg", alt: "Get it on Google Play" },
+];
+function storeBtn(s) {
+  if (s.url && existsSync(join(SRC, "assets/img", s.badge))) {
+    return `<a class="store-badge" href="${esc(s.url)}" target="_blank" rel="noopener"><img src="assets/img/${s.badge}" alt="${s.alt}" height="48"></a>`;
   }
-  if (C.APP_STORE_URL) {
-    return `<a class="btn btn--solid btn--${size}" href="${esc(C.APP_STORE_URL)}" target="_blank" rel="noopener">Download on the App Store ${ico("arrow")}</a>`;
-  }
-  // placeholder until the app is live: fill APP_STORE_URL in src/content.mjs
-  return `<span class="btn btn--solid btn--${size} is-soon" role="link" aria-disabled="true" data-store-placeholder>Download on the App Store <span class="soon mono">Coming soon</span></span>`;
+  const inner = `${ico("phone", "store-ico")}<span class="store-txt"><small>${s.url ? s.small : "Coming soon on"}</small><b>${s.big}</b></span>`;
+  return s.url
+    ? `<a class="store" href="${esc(s.url)}" target="_blank" rel="noopener">${inner}</a>`
+    : `<span class="store is-soon" role="img" aria-label="${s.big}: coming soon">${inner}</span>`;
 }
-const LIVE = Boolean(C.APP_STORE_URL);
+const stores = (cls = "") => `<div class="stores${cls ? " " + cls : ""}">${STORES.map(storeBtn).join("")}</div>`;
 
-const secHead = (idx, label, title, extra = "") => `<header class="sec-head" data-reveal>
-      <p class="sec-idx mono"><span>${idx}</span>${label}</p>
-      <div><h2 class="sec-title">${title}</h2>${extra}</div>
+const head2 = (eyebrow, title, lede = "") => `<header class="sec-head" data-reveal>
+      <p class="eyebrow">${eyebrow}</p>
+      <h2>${title}</h2>${lede ? `\n      <p class="lede">${lede}</p>` : ""}
     </header>`;
 
 // ------------------------------------------------------------------ sections
 const navHtml = `<a class="skip" href="#main">Skip to content</a>
 <header class="nav" data-nav>
   <div class="wrap nav-in">
-    <a class="brand" href="#top" aria-label="${site.name}, back to top">
-      <img src="assets/img/icon-64.png" width="32" height="32" alt="">
-      <span class="brand-name">${site.name}<span class="brand-by mono">by ${site.maker}</span></span>
-    </a>
+    <a class="brand" href="#top" aria-label="${site.name}, back to top"><img src="assets/img/icon-64.png" width="30" height="30" alt=""><span>${site.name}</span></a>
     <nav class="nav-links" id="nav-links" aria-label="Sections">
-      ${C.nav.map((n, i) => `<a href="#${n.id}" data-spy="${n.id}"><span>${String(i + 1).padStart(2, "0")}</span>${n.label}</a>`).join("\n      ")}
-      <a class="nav-menu-only" href="#support" data-spy="support"><span>06</span>Support</a>
+      ${C.nav.map((n) => `<a href="#${n.id}">${n.label}</a>`).join("\n      ")}
     </nav>
-    <div class="nav-cta">
-      <a class="btn btn--ghost" href="#support">Support</a>
-      <a class="btn btn--solid" href="#pricing">${LIVE ? "Get the app" : "See plans"}</a>
-    </div>
+    <a class="nav-cta" href="#get">Get the app</a>
     <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span></button>
   </div>
 </header>`;
 
 const heroHtml = `<section class="hero" id="top">
-  <div class="hero-grid" aria-hidden="true"></div>
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="hero-meta mono">
-      <span>${esc(C.hero.kicker)}</span>
-      <span>iPhone &amp; iPad · iOS 16 or later</span>
-      <span class="status"><i></i>${LIVE ? "Available on the App Store" : "Coming soon to the App Store"}</span>
-    </div>
-    <div class="hero-main">
-      <div class="hero-copy">
-        <p class="hero-brand mono">${site.name}</p>
-        <h1 class="hero-name">${C.hero.title.map((l) => `<span class="ln"><span>${esc(l)}</span></span>`).join("")}</h1>
-        <p class="hero-lede">${C.hero.lede}</p>
-        <div class="hero-actions">
-          ${storeButton("lg")}
-          <a class="btn btn--ghost btn--lg" href="#features">What it does ${ico("arrow")}</a>
-        </div>
-        <ul class="hero-points mono">${C.hero.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-      </div>
-      <div class="hero-device" data-carousel aria-roledescription="carousel" aria-label="App screens">
-        <div class="hero-ring" aria-hidden="true"></div>
-        ${phone(C.heroSlides.map((s, i) => `<figure class="slide${i === 0 ? " is-on" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${C.heroSlides.length}: ${esc(s.caption)}"${i ? ' aria-hidden="true"' : ""}>${shot(s.img, { alt: s.alt, eager: i === 0, sizes: "(max-width: 700px) 62vw, 330px" })}</figure>`).join(""), "phone--hero")}
-        <div class="hero-caption">
-          <p class="mono" aria-live="polite"><span data-slide-n>01</span> / ${String(C.heroSlides.length).padStart(2, "0")} <b data-slide-caption>${esc(C.heroSlides[0].caption)}</b></p>
-          <div class="dots">
-            ${C.heroSlides.map((s, i) => `<button type="button" class="dot${i === 0 ? " is-on" : ""}" aria-label="Show screen ${i + 1}: ${esc(s.caption)}" data-slide="${i}"></button>`).join("")}
-            <button type="button" class="dot-pause" aria-label="Pause the slideshow" aria-pressed="false" data-pause>${ico("pause")}</button>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="wrap hero-in">
+    <img class="hero-icon" src="assets/img/icon-180.png" width="88" height="88" alt="">
+    <h1>${esc(C.hero.title).replace("solved", "<span class=\"hl\">solved</span>")}</h1>
+    <p class="hero-lede">${esc(C.hero.lede)}</p>
+    ${stores()}
+    <p class="hero-note">Free download · Optional Pro · iPhone and iPad, Android coming soon</p>
+  </div>
+  <div class="hero-phones" aria-label="App screens">
+    ${C.hero.phones.map((p, i) => phone(shot(p.img, { alt: p.alt, eager: i === 1, sizes: "(max-width: 700px) 52vw, 300px" }), `p${i}`)).join("\n    ")}
+  </div>
+</section>
+<section class="facts" aria-label="At a glance">
+  <div class="wrap facts-in">
+    ${C.facts.map((f) => `<div class="fact"><b>${esc(f.n)}</b><span>${esc(f.t)}</span></div>`).join("")}
   </div>
 </section>`;
 
-const statsHtml = `<section class="stats-band" aria-label="In numbers">
-  <div class="wrap stats">
-    ${C.stats.map((s) => `<div class="stat" data-reveal><p class="stat-n">${s.n}<span class="mono">${s.unit}</span></p><p class="stat-t">${esc(s.text)}</p></div>`).join("\n    ")}
+const tabsHtml = `<section class="section" id="features">
+  <div class="wrap">
+    ${head2("Features", "Everything in one place.", "From the rifle on the bench to the number you read on the range card.")}
+    <div class="showcase" data-tabs data-reveal>
+      <div class="seg" role="tablist" aria-label="Features">
+        ${C.tabs.map((t, i) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ""}>${t.label}</button>`).join("")}
+      </div>
+      <div class="show-body">
+        <div class="show-copy">
+          ${C.tabs.map((t, i) => `<div class="panel" role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}"${i ? " hidden" : ""}><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div>`).join("\n          ")}
+        </div>
+        <div class="show-phone">
+          ${phone(C.tabs.map((t, i) => `<figure class="slide${i === 0 ? " is-on" : ""}" data-slide="${t.id}">${shot(t.img, { alt: t.alt, sizes: "(max-width: 700px) 62vw, 300px" })}</figure>`).join(""))}
+        </div>
+      </div>
+    </div>
   </div>
 </section>`;
 
 const last = TRAJ.rows[TRAJ.rows.length - 1];
-const trajFigure = `<figure class="traj" data-traj>
-      <figcaption class="traj-head mono"><span class="accent">Fig. B</span> Drop against range, from the app's engine
-        <button class="btn btn--ghost btn--sm" type="button" data-replay>Replay</button></figcaption>
-      <div class="traj-plot"><svg role="img" aria-label="Trajectory: the drop grows from zero at the 100 m zero to ${Math.abs(last[1]).toFixed(1)} cm at 1000 m, reached after ${last[4].toFixed(2)} s"></svg></div>
-      <dl class="traj-read">
-        <div><dt class="mono">Range</dt><dd><b data-k="r">${last[0]}</b><span class="mono">m</span></dd></div>
-        <div><dt class="mono">Time</dt><dd><b data-k="t">${last[4].toFixed(3)}</b><span class="mono">s</span></dd></div>
-        <div><dt class="mono">Velocity</dt><dd><b data-k="v">${last[2].toFixed(1)}</b><span class="mono">m/s</span></dd></div>
-        <div><dt class="mono">Mach</dt><dd><b data-k="m">${last[3].toFixed(3)}</b></dd></div>
-        <div><dt class="mono">Drop</dt><dd><b data-k="d">${last[1].toFixed(1).replace("-", "−")}</b><span class="mono">cm</span></dd></div>
-      </dl>
-      <p class="traj-foot mono">Reference projectile · G7 0.267 · 783 m/s · 100 m zero</p>
-      <script type="application/json" id="traj-data">${JSON.stringify({ sonic: TRAJ.sonic_m, rows: TRAJ.rows })}</script>
-    </figure>`;
-
-const easyHtml = `<section class="section" id="easy">
+const bentoHtml = `<section class="section section--tight">
   <div class="wrap">
-    ${secHead("01", "Easy to use", "Three steps. <em>That's it.</em>")}
-    <ol class="steps">
-      ${C.steps.map((s) => `<li class="step" data-reveal><span class="step-n">${s.n}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("\n      ")}
-    </ol>
-    <ul class="chips" data-reveal>${C.easy.map((e) => `<li>${ico("check")}${esc(e)}</li>`).join("")}</ul>
+    ${head2("Built for precision", "See <span class=\"hl\">why</span> it drops and drifts.")}
+    <div class="bento">
+      <article class="tile tile--forces" data-reveal>
+        <div class="tile-copy">
+          <h3>Force breakdown</h3>
+          <p>Every drop and drift split into its causes, with velocity, energy, Mach and time of flight at any distance.</p>
+          <ul class="chips">${C.forces.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+        </div>
+        <figure class="traj" data-traj>
+          <div class="traj-plot"><svg role="img" aria-label="Drop against range from the app's engine: from zero at the 100 m zero to ${Math.abs(last[1]).toFixed(0)} cm at 1000 m"></svg></div>
+          <figcaption class="traj-read"><span>Range <b data-k="r">${last[0]}</b> m</span><span>Time <b data-k="t">${last[4].toFixed(2)}</b> s</span><span>Mach <b data-k="m">${last[3].toFixed(2)}</b></span><span>Drop <b data-k="d">${last[1].toFixed(0).replace("-", "−")}</b> cm</span></figcaption>
+          <script type="application/json" id="traj-data">${JSON.stringify({ sonic: TRAJ.sonic_m, rows: TRAJ.rows })}</script>
+        </figure>
+      </article>
+      <article class="tile tile--rc" data-reveal>
+        <div class="tile-copy">
+          <h3>Range card presets</h3>
+          <p>Save the distances you shoot once. Every row is solved at once, and a logged hit keeps its correction on the row.</p>
+        </div>
+        <div class="rc-img">${shot("rangecard", { alt: "A range card preset, Club range: drop and drift for 100, 200, 300 and 400 m", sizes: "(max-width: 700px) 80vw, 420px" })}</div>
+      </article>
+      ${C.bento.map((b) => `<article class="tile tile--sm" data-reveal>${ico(b.icon, "tile-ico")}<h3>${esc(b.title)}</h3><p>${esc(b.text)}</p></article>`).join("\n      ")}
+    </div>
   </div>
 </section>`;
 
-const featuresHtml = `<section class="section" id="features">
+const galleryHtml = `<section class="section section--tight gallery-sec" aria-label="Screens">
+  <div class="wrap">${head2("Screens", "Designed for the field.")}</div>
+  <div class="gallery" data-gallery tabindex="0" aria-label="App screens, scroll sideways">
+    ${C.gallery.map((g) => `<figure class="g-item">${phone(shot(g.img, { alt: g.alt, sizes: "240px" }))}<figcaption>${esc(g.cap)}</figcaption></figure>`).join("\n    ")}
+  </div>
+  <div class="wrap g-nav"><button type="button" data-g="-1" aria-label="Previous screens">${ico("arrow", "ico flip")}</button><button type="button" data-g="1" aria-label="Next screens">${ico("arrow")}</button></div>
+</section>`;
+
+const proHtml = `<section class="section" id="pro">
   <div class="wrap">
-    ${secHead("02", "Features", "Built for <em>precision</em>.")}
-    <div class="frows">
-      ${C.featureRows.map((f, i) => `<article class="frow${i % 2 ? " frow--flip" : ""}${f.media === "forces" ? " frow--forces" : ""}" data-reveal>
-        <div class="frow-copy">
-          <p class="kicker mono"><span>${f.code}</span>${esc(f.kicker)}</p>
-          <h3 class="frow-title">${f.title}</h3>
-          ${f.forces ? `<ul class="forces">${f.forces.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-          <ul class="ticks">${f.points.map((p) => `<li>${ico("check")}<span>${esc(p)}</span></li>`).join("")}</ul>
-        </div>
-        ${f.media === "forces"
-          ? `<div class="frow-media plate plate--chart">${trajFigure}</div>`
-          : f.media === "crop"
-          ? `<div class="frow-media plate"><span class="plate-tag mono" aria-hidden="true">Fig. ${f.code}</span><div class="crop-card">${shot(f.imgs[0], { alt: f.alt[0], sizes: "(max-width: 700px) 80vw, 420px" })}<span class="crop-tag mono">Preset · Club range</span></div></div>`
-          : `<div class="frow-media plate${f.imgs.length > 1 ? " plate--duo" : ""}">
-          <span class="plate-tag mono" aria-hidden="true">Fig. ${f.code}</span>
-          ${f.imgs.map((n, k) => phone(shot(n, { alt: f.alt[k], sizes: "(max-width: 700px) 55vw, 280px" }))).join("")}
-        </div>`}
+    ${head2("Free & Pro", "Free to start. Pro when you need it.", "The solver is free. Pro is an optional upgrade inside the app.")}
+    <div class="tiers">
+      ${C.tiers.map((t) => `<article class="tier${t.featured ? " tier--pro" : ""}" data-reveal>
+        <p class="tier-tag">${esc(t.tag)}</p>
+        <h3>${esc(t.name)}</h3>
+        <ul>${t.list.map((l) => `<li>${ico("check")}<span>${esc(l)}</span></li>`).join("")}</ul>
       </article>`).join("\n      ")}
     </div>
-    <ul class="cards">
-      ${C.cards.map((c) => `<li class="card" data-reveal>${ico(c.icon, "card-ico")}<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></li>`).join("\n      ")}
-    </ul>
   </div>
 </section>`;
 
-const tutorialsHtml = `<section class="section" id="tutorials">
+const tutHtml = `<section class="section section--tight" id="tutorials">
   <div class="wrap">
-    ${secHead("03", "Tutorials", "Learn it in <em>minutes</em>.")}
+    ${head2("Tutorials", "Up and running in minutes.")}
     <div class="tuts">
       ${C.tutorials.map((t) => `<a class="tut" href="${site.links.tutorials}#${t.id}" target="_blank" rel="noopener" data-reveal>
-        <span class="tut-media" aria-hidden="true">${shot(t.img, { alt: "", sizes: "(max-width: 700px) 90vw, 420px" })}<span class="tut-play">${ico("play")}</span><span class="tut-time mono">${t.time}</span></span>
-        <span class="tut-body"><b>${esc(t.title)}</b><span class="tut-link mono">Watch ${ico("ext")}<span class="sr"> (video on emafd.com, opens in a new tab)</span></span></span>
+        <span class="tut-img" aria-hidden="true">${shot(t.img, { alt: "", sizes: "200px" })}<span class="tut-play">${ico("play")}</span></span>
+        <span class="tut-txt"><b>${esc(t.title)}</b><span>${t.time} video<span class="sr">, opens emafd.com in a new tab</span></span></span>
       </a>`).join("\n      ")}
     </div>
   </div>
 </section>`;
 
-const cell = (v) => (v === true ? `${ico("check", "ico yes")}<span class="sr">Included</span>` : v === false ? `${ico("dash", "ico no")}<span class="sr">Not included</span>` : esc(v));
-const pricingHtml = `<section class="section" id="pricing">
-  <div class="wrap">
-    ${secHead("04", "Pricing", "Free to start. <em>Pro</em> for more.")}
-    <p class="launch" data-reveal><i aria-hidden="true"></i><span><b>Everything free until ${site.paidFrom}.</b></span></p>
-    <div class="plans">
-      ${C.plans.map((p) => `<article class="plan${p.featured ? " plan--featured" : ""}" data-reveal>
-        <header><h3 class="mono">${esc(p.name)}</h3>${p.badge ? `<span class="plan-badge mono">${esc(p.badge)}</span>` : ""}</header>
-        <p class="plan-price"><span class="cur">$</span>${p.price}<span class="per">${esc(p.per)}</span></p>
-        <ul class="ticks ticks--sm">${p.list.map((l) => `<li>${ico("check")}<span>${esc(l)}</span></li>`).join("")}</ul>
-      </article>`).join("\n      ")}
-    </div>
-    <details class="compare" data-reveal>
-      <summary><span>Compare Free and Pro</span><i aria-hidden="true"></i></summary>
-      <table>
-        <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
-        <tbody>
-          ${C.compare.map(([f, a, b]) => `<tr><th scope="row">${esc(f)}</th><td>${cell(a)}</td><td>${cell(b)}</td></tr>`).join("\n          ")}
-        </tbody>
-      </table>
-    </details>
-    <p class="fine">USD; the App Store shows your local price. Bought in the app with your Apple Account. Subscriptions renew until cancelled; Lifetime does not renew. ${extLink(site.links.eula, "Terms of Use (EULA)")} · ${extLink(site.links.privacy, "Privacy policy")}</p>
-  </div>
-</section>`;
-
 const faqHtml = `<section class="section" id="faq">
-  <div class="wrap faq-wrap">
-    ${secHead("05", "FAQ", "Quick <em>answers</em>.", `<p class="sec-lede">More on the ${extLink(site.links.support, "support page")}.</p>`)}
+  <div class="wrap narrow">
+    ${head2("FAQ", "Questions.")}
     <div class="faq">
-      ${C.faq.map((f) => `<details data-reveal><summary><span>${esc(f.q)}</span><i aria-hidden="true"></i></summary><div class="faq-a"><p>${f.a}</p></div></details>`).join("\n      ")}
+      ${C.faq.map((f) => `<details data-reveal><summary>${esc(f.q)}${ico("plus", "ico faq-ico")}</summary><p>${f.a}</p></details>`).join("\n      ")}
     </div>
+    <p class="faq-more">More answers on the ${extLink(site.links.support, "support page")}.</p>
   </div>
 </section>`;
 
-const supportHtml = `<section class="section contact" id="support">
+const getHtml = `<section class="section" id="get">
   <div class="wrap">
-    <div class="contact-box" data-reveal>
-      <p class="sec-idx mono"><span>06</span>Support</p>
-      <h2 class="contact-title">Questions? <em>Write to us.</em></h2>
-      <div class="contact-mail">
-        <a class="mail" href="mailto:${site.email}">${ico("mail", "ico ico--lg")}<span>${site.email}</span></a>
-        <button class="btn btn--ghost" type="button" data-copy="${site.email}">${ico("copy")}<span data-copy-label>Copy</span></button>
-      </div>
-      <ul class="contact-links">
-        <li>${extLink(site.links.support, "Support page")}</li>
-        <li>${extLink(site.links.tutorials, "Video tutorials")}</li>
-        <li>${extLink(site.links.privacy, "Privacy policy")}</li>
-        <li>${extLink(site.links.web, "Web calculator")}</li>
-      </ul>
+    <div class="get" data-reveal>
+      <img src="assets/img/icon-180.png" width="96" height="96" alt="" loading="lazy">
+      <h2>Get Superior Ballistics.</h2>
+      <p>Free on iPhone and iPad. Android coming soon.</p>
+      ${stores("stores--center")}
     </div>
-    <div class="cta" data-reveal>
-      <img src="assets/img/icon-128.webp" width="88" height="88" alt="" loading="lazy">
-      <div>
-        <h2>Superior Ballistics</h2>
-        <p>${LIVE ? "For iPhone and iPad." : `Coming soon for iPhone and iPad. Free until ${site.paidFrom}.`}</p>
-      </div>
-      ${storeButton("lg")}
+  </div>
+</section>
+<section class="section section--tight" id="support">
+  <div class="wrap support">
+    <div>
+      <h2>Need help?</h2>
+      <p>Write to us. We usually answer within a few working days.</p>
+    </div>
+    <div class="support-links">
+      <a class="mail" href="mailto:${site.email}">${ico("mail")}<span>${site.email}</span></a>
+      ${extLink(site.links.support, "Support page")}
+      ${extLink(site.links.privacy, "Privacy policy")}
     </div>
   </div>
 </section>`;
@@ -255,36 +214,36 @@ const year = new Date().getFullYear();
 const footHtml = `<footer class="foot">
   <div class="wrap">
     <div class="foot-top">
-      <div class="foot-brand">
-        <a class="brand" href="#top"><img src="assets/img/icon-64.png" width="32" height="32" alt="" loading="lazy"><span class="brand-name">${site.name}<span class="brand-by mono">by ${site.maker}</span></span></a>
-        <p>Precision ballistics software for iPhone and iPad.</p>
-      </div>
-      <nav class="foot-cols" aria-label="Footer">
-        <div><p class="mono">Product</p><ul>${C.nav.map((n) => `<li><a href="#${n.id}">${n.label}</a></li>`).join("")}</ul></div>
-        <div><p class="mono">Support</p><ul><li><a href="mailto:${site.email}">${site.email}</a></li><li>${extLink(site.links.support, "Support page")}</li><li>${extLink(site.links.tutorials, "Video tutorials")}</li><li>${extLink(site.links.web, "Web calculator")}</li></ul></div>
-        <div><p class="mono">Legal</p><ul><li>${extLink(site.links.privacy, "Privacy policy")}</li><li>${extLink(site.links.eula, "Terms of Use (EULA)")}</li></ul></div>
+      <a class="brand" href="#top"><img src="assets/img/icon-64.png" width="30" height="30" alt="" loading="lazy"><span>${site.name}</span></a>
+      <nav aria-label="Footer">
+        ${C.nav.map((n) => `<a href="#${n.id}">${n.label}</a>`).join("")}
+        ${extLink(site.links.tutorials, "Tutorials")}
+        ${extLink(site.links.privacy, "Privacy")}
+        ${extLink(site.links.eula, "Terms")}
+        ${extLink(site.links.web, "Web calculator")}
       </nav>
     </div>
     <div class="foot-notes">
-      <p><b>Credits.</b> Weather data in the iPhone and iPad app: Apple Weather. The web calculator at ballistics.emafd.com uses weather data by ${extLink(site.links.openMeteo, "Open-Meteo.com")} under ${extLink(site.links.ccby, "CC BY 4.0")}.</p>
-      <p><b>Safety.</b> Superior Ballistics is a calculator for sport shooting and study. Always confirm your data on the range, and follow the safety rules and the laws where you shoot.</p>
-      <p>Apple, iPhone, iPad and App Store are trademarks of Apple Inc., registered in the U.S. and other countries and regions.</p>
+      <p>Weather data in the iPhone and iPad app: Apple Weather. The web calculator uses weather data by ${extLink(site.links.openMeteo, "Open-Meteo.com")} (${extLink(site.links.ccby, "CC BY 4.0")}).</p>
+      <p>Superior Ballistics is a calculator for sport shooting and study. Always confirm your data on the range, and follow the safety rules and the laws where you shoot.</p>
+      <p>Apple, iPhone, iPad and App Store are trademarks of Apple Inc. Google Play is a trademark of Google LLC.</p>
+      <p>© ${year} ${site.maker}</p>
     </div>
-    <div class="foot-bottom mono"><span>© ${year} ${site.maker}</span><a href="#top">Back to top ↑</a></div>
   </div>
 </footer>`;
 
 // ------------------------------------------------------------------ page shell
-const FONTS = "https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap";
+const FONTS = "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap";
 const head = (title, desc) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="theme-color" content="#0a0c0f">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
@@ -306,9 +265,8 @@ const ld = {
   name: site.name,
   operatingSystem: "iOS 16 or later",
   applicationCategory: "UtilitiesApplication",
-  description: strip(site.description),
+  description: site.description,
   publisher: { "@type": "Organization", name: site.maker },
-  offers: C.plans.map((p) => ({ "@type": "Offer", name: p.name, price: p.price, priceCurrency: "USD" })),
 };
 
 const index = `${head(site.title, site.description)}
@@ -316,13 +274,13 @@ const index = `${head(site.title, site.description)}
 ${navHtml}
 <main id="main">
 ${heroHtml}
-${statsHtml}
-${easyHtml}
-${featuresHtml}
-${tutorialsHtml}
-${pricingHtml}
+${tabsHtml}
+${bentoHtml}
+${galleryHtml}
+${proHtml}
+${tutHtml}
 ${faqHtml}
-${supportHtml}
+${getHtml}
 </main>
 ${footHtml}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -332,12 +290,11 @@ ${footHtml}
 `;
 
 const notFound = `${head(`Page not found · ${site.name}`, site.description)}
-<body class="nf">
-<main id="main" class="wrap nf-main">
-  <p class="mono accent">404</p>
-  <h1>This page is <em>out of range</em>.</h1>
-  <p>The page you asked for is not here.</p>
-  <a class="btn btn--solid btn--lg" href="./">Back to ${site.name} ${ico("arrow")}</a>
+<body>
+<main id="main" class="wrap nf">
+  <img src="assets/img/icon-180.png" width="88" height="88" alt="">
+  <h1>Page not found.</h1>
+  <a class="btn" href="./">Back to ${site.name}</a>
 </main>
 </body>
 </html>
@@ -355,4 +312,4 @@ writeFileSync(join(OUT, "index.html"), index);
 writeFileSync(join(OUT, "404.html"), notFound);
 writeFileSync(join(OUT, "robots.txt"), "User-agent: *\nAllow: /\n");
 writeFileSync(join(OUT, ".nojekyll"), "");
-console.log(`built docs/ (v${VERSION}) · App Store link: ${C.APP_STORE_URL || "not set, placeholder shown"}${C.APP_STORE_URL && !BADGE ? " · no official badge file, text button used" : ""}`);
+console.log(`built docs/ (v${VERSION}) · App Store: ${C.APP_STORE_URL || "coming soon"} · Google Play: ${C.GOOGLE_PLAY_URL || "coming soon"}`);

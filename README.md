@@ -11,6 +11,7 @@ src/data/           trajectory.json, the drop curve in "How it works"
 build.mjs           node build.mjs  ->  docs/   (the folder that gets published)
 tools/images.py     remakes src/assets/img from the app's App Store screenshots and icon
 previews/           screenshots of the site, for review only
+RESEARCH.md         notes on how app websites look (not served by Pages)
 ```
 
 ## Build and preview
@@ -25,26 +26,28 @@ python -m http.server 8850 --directory docs     # then open http://localhost:885
 Add `?shot=1` to the URL to see every section without the entrance animations
 (used for review screenshots).
 
-## Filling in the App Store link
+## Filling in the store links
 
-1. Open `src/content.mjs` and paste the app's App Store URL into the one
-   constant at the top:
+1. Open `src/content.mjs` and paste the store URLs into the two constants at
+   the top:
 
    ```js
    export const APP_STORE_URL = "https://apps.apple.com/app/id0000000000";
+   export const GOOGLE_PLAY_URL = "";   // when the Android version is out
    ```
 
-2. Optional but recommended: put Apple's official **Download on the App Store**
-   badge (black SVG, from https://developer.apple.com/app-store/marketing/guidelines/)
-   at `src/assets/img/app-store-badge.svg`. When the file is there, the build uses
-   it; without it, the buttons are plain text buttons. Do not recolour or redraw
-   the badge.
+2. Optional but recommended: put the official badges in `src/assets/img/` as
+   `app-store-badge.svg` (Apple, https://developer.apple.com/app-store/marketing/guidelines/)
+   and `google-play-badge.svg` (Google, https://partnermarketinghub.withgoogle.com/).
+   When a URL is set and its badge file is there, the build uses the badge;
+   otherwise it draws a neutral button with no logo. Do not recolour or redraw
+   the badges.
 
 3. `node build.mjs`, commit, push.
 
-While `APP_STORE_URL` is empty, every store button reads "Download on the App
-Store · Coming soon", links nowhere, and the hero says "Coming soon to the App
-Store". The build prints which state it is in.
+While a URL is empty, its button reads "Coming soon on App Store" or "Coming
+soon on Google Play" and links nowhere. The build prints which state it is in.
+The site shows no prices on purpose: Free, with an optional Pro.
 
 ## Images
 
@@ -62,11 +65,10 @@ paid release on.
 - No scope makers' names, logos or reticle images, no other third-party
   trademarks or logos; Apple's App Store badge only as Apple allows.
 - Only `support@emafd.com` as contact; no personal data.
-- Prices come from the App Store setup (4.99 / 49.99 / 99.99 USD); paid plans
-  start on 1 January 2027 (`site.paidFrom` in `src/content.mjs`).
+- No prices on the site for now: Free, with an optional Pro in the app.
 
 ## Publishing
 
 `docs/` works on any static host. For GitHub Pages: Settings > Pages > Deploy
-from a branch > `main` / `docs`. Fonts are loaded from Google Fonts, as on the
-portfolio site.
+from a branch > `main` / `docs`. The font (Inter) is loaded from Google Fonts. The page is light by default
+and dark when the visitor's system is in dark mode.

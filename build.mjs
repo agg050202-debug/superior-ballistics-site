@@ -83,7 +83,7 @@ const heroHtml = `<section class="hero" id="top">
     <h1>${esc(C.hero.title).replace("solved", "<span class=\"hl\">solved</span>")}</h1>
     <p class="hero-lede">${esc(C.hero.lede)}</p>
     ${stores()}
-    <p class="hero-note">Free download · Optional Pro · iPhone and iPad, Android coming soon</p>
+    <p class="hero-note">Free download · Pro coming soon · iPhone and iPad, Android coming soon</p>
   </div>
   <div class="hero-phones" aria-label="App screens">
     ${C.hero.phones.map((p, i) => phone(shot(p.img, { alt: p.alt, eager: i === 1, sizes: "(max-width: 700px) 52vw, 300px" }), `p${i}`)).join("\n    ")}
@@ -153,14 +153,17 @@ const galleryHtml = `<section class="section section--tight gallery-sec" aria-la
 
 const proHtml = `<section class="section" id="pro">
   <div class="wrap">
-    ${head2("Free & Pro", "Free to start. Pro when you need it.", "The solver is free. Pro is an optional upgrade inside the app.")}
+    ${head2("Free & Pro", "Free to start. Pro when you need it.", "The app is free. Pro, an optional upgrade inside the app, comes in a later update.")}
     <div class="tiers">
       ${C.tiers.map((t) => `<article class="tier${t.featured ? " tier--pro" : ""}" data-reveal>
         <p class="tier-tag">${esc(t.tag)}</p>
         <h3>${esc(t.name)}</h3>
-        <ul>${t.list.map((l) => `<li>${ico("check")}<span>${esc(l)}</span></li>`).join("")}</ul>
+        ${t.prices ? `<ul class="prices">${t.prices.map((x) => `<li><b>${esc(x.price)}</b><span>${esc(x.per)}</span></li>`).join("")}</ul>` : ""}
+        ${t.note ? `<p class="tier-note">${esc(t.note)}</p>` : ""}
+        <ul class="tier-list">${t.list.map((l) => `<li>${ico("check")}<span>${esc(l)}</span></li>`).join("")}</ul>
       </article>`).join("\n      ")}
     </div>
+    <p class="prices-note">${esc(C.pricesNote)}</p>
   </div>
 </section>`;
 

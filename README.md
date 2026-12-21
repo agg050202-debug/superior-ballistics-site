@@ -5,7 +5,7 @@ software for iPhone and iPad by emafd. Plain static HTML, CSS and JavaScript:
 no framework, no npm packages, no tracking.
 
 ```
-src/content.mjs     every word on the site, and APP_STORE_URL (see below)
+src/content.mjs     every word on the site, and the store URLs (see below)
 src/assets/         site.css, site.js, img/ (made by tools/images.py)
 src/data/           trajectory.json, the drop curve in "How it works"
 build.mjs           node build.mjs  ->  docs/   (the folder that gets published)
@@ -36,18 +36,21 @@ Add `?shot=1` to the URL to see every section without the entrance animations
    export const GOOGLE_PLAY_URL = "";   // when the Android version is out
    ```
 
-2. Optional but recommended: put the official badges in `src/assets/img/` as
-   `app-store-badge.svg` (Apple, https://developer.apple.com/app-store/marketing/guidelines/)
-   and `google-play-badge.svg` (Google, https://partnermarketinghub.withgoogle.com/).
-   When a URL is set and its badge file is there, the build uses the badge;
-   otherwise it draws a neutral button with no logo. Do not recolour or redraw
-   the badges.
+2. Required once an app is live: put the official badges in `src/assets/img/` as
+   `app-store-badge.svg` (Apple, https://toolbox.marketingtools.apple.com/app-store/)
+   and `google-play-badge.svg` (Google's Partner Marketing Hub). When a URL is
+   set and its badge file is there, the build uses the badge; otherwise it draws
+   a neutral button with no logo. Apple and Google only allow their official
+   badges to link to their stores: their logos may not go on a home-made button,
+   and the badges may not be recoloured, redrawn or changed. The same rules are
+   written next to the URLs in `src/content.mjs`.
 
 3. `node build.mjs`, commit, push.
 
 While a URL is empty, its button reads "Coming soon on App Store" or "Coming
 soon on Google Play" and links nowhere. The build prints which state it is in.
-The site shows no prices on purpose: Free, with an optional Pro.
+The Pro prices are the US prices set in App Store Connect (see `site` and
+`tiers` in `src/content.mjs`); Pro is shown as coming in a later update.
 
 ## Images
 
@@ -65,7 +68,7 @@ paid release on.
 - No scope makers' names, logos or reticle images, no other third-party
   trademarks or logos; Apple's App Store badge only as Apple allows.
 - Only `support@emafd.com` as contact; no personal data.
-- No prices on the site for now: Free, with an optional Pro in the app.
+- Pro prices in US dollars, marked as coming in a later update.
 
 ## Publishing
 

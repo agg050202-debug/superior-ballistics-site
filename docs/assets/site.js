@@ -22,6 +22,21 @@
     [...g.children].forEach((c, i) => c.hasAttribute("data-reveal") && (c.style.transitionDelay = `${Math.min(i, 6) * 60}ms`))
   );
 
+  // ------------------------------------------------ anchors on the pages one folder down
+  // The app opens tutorials/#setup and privacy/#... cold; the web font can load after the
+  // browser's jump and push the target down, so jump again once fonts and images are in,
+  // unless the visitor has already scrolled by hand.
+  if (document.body.classList.contains("sub") && location.hash.length > 1) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) {
+      let moved = false;
+      ["wheel", "touchstart", "keydown"].forEach((ev) => addEventListener(ev, () => (moved = true), { once: true, passive: true }));
+      const go = () => { if (!moved) target.scrollIntoView({ block: "start" }); };
+      if (document.fonts) document.fonts.ready.then(go);
+      addEventListener("load", go, { once: true });
+    }
+  }
+
   // ------------------------------------------------ nav
   const nav = $("[data-nav]");
   const onScroll = () => nav.classList.toggle("is-scrolled", scrollY > 8);

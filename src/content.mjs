@@ -1,5 +1,6 @@
-// Every word on the site. Facts come from the app's App Store texts, PRO-TIER.md,
-// SUBSCRIPTION-SETUP.md (US prices) and the published support and privacy pages on emafd.com.
+// Every word on the home page (the privacy, support, terms and tutorials pages are in
+// src/pages.mjs). Facts come from the app's App Store texts, PRO-TIER.md,
+// SUBSCRIPTION-SETUP.md (US prices) and the app's code on claude/paid-release.
 
 // ---------------------------------------------------------------------------
 // THE LINES TO FILL IN when the app is live:
@@ -18,6 +19,11 @@
 // set and its file is there, the build shows the official badge instead of the neutral button.
 export const APP_STORE_URL = "";
 export const GOOGLE_PLAY_URL = "";
+// The site's own domain on GitHub Pages, e.g. "superiorballistics.emafd.com" (see
+// LAUNCH-URLS.md). Empty = the github.io address. When set, the build writes docs/CNAME;
+// it must be set HERE, because every build empties docs/ and would delete a CNAME file
+// that GitHub's settings page committed. Set it only together with the DNS record.
+export const CUSTOM_DOMAIN = "";
 // ---------------------------------------------------------------------------
 
 export const site = {
@@ -27,11 +33,27 @@ export const site = {
   description:
     "Superior Ballistics is a precision ballistics calculator for iPhone and iPad: a full six-degree-of-freedom solver, range card presets, weather, reticle holds and analysis tools. Works offline, no account.",
   email: "support@emafd.com",
+  // Who publishes the app on the App Store. The account is an individual one, so the
+  // store shows the account holder's name as the seller. Change both lines (and the
+  // privacy policy date) if the app moves to an organization account (EMAFD LLC).
+  publisher: "Jean-Michel Dhainaut",
+  publisherNote: "individual developer account",
+  // The site's own pages, relative to the home page (build.mjs adds "../" on subpages).
+  pages: {
+    privacy: "privacy/",
+    support: "support/",
+    terms: "terms/",
+    tutorials: "tutorials/",
+  },
+  // The tutorial videos stay on the web calculator's host (repo emafd-ballistics),
+  // where the app's tutorial rows have pointed since 1.13.106. See README, "Videos".
+  videoBase: "https://ballistics.emafd.com/tutorials/",
   links: {
-    privacy: "https://emafd.com/ballistics/privacy/",
-    support: "https://emafd.com/ballistics/support/",
-    tutorials: "https://emafd.com/ballistics/superior-ballistics/tutorials/",
     eula: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+    applePrivacy: "https://www.apple.com/legal/privacy/",
+    weatherKit: "https://developer.apple.com/weatherkit/",
+    reportProblem: "https://reportaproblem.apple.com/",
+    manageSubs: "https://support.apple.com/en-us/118428",
     web: "https://ballistics.emafd.com/",
     openMeteo: "https://open-meteo.com/",
     ccby: "https://creativecommons.org/licenses/by/4.0/",
@@ -130,10 +152,24 @@ export const tiers = [
   },
 ];
 
+// id = the anchor on tutorials/ (the app links to #setup, #group-analysis, #bc-calculator:
+// never rename them); file = the .mp4 and .jpg poster under site.videoBase.
 export const tutorials = [
-  { id: "setup", img: "rifle", time: "1:48", title: "Getting started" },
-  { id: "group-analysis", img: "group", time: "0:41", title: "Group analysis" },
-  { id: "bc-calculator", img: "bc", time: "0:38", title: "BC Calculator" },
+  {
+    id: "setup", img: "rifle", time: "1:48", title: "Getting started", file: "setup",
+    long: "Set up Equipment, Weather, the Range Card and the Solution",
+    text: "A new rifle in six cards (name, barrel, zero, bullet, its details, scope), then the weather, a range card and the solution.",
+  },
+  {
+    id: "group-analysis", img: "group", time: "0:41", title: "Group analysis", file: "group-analysis",
+    long: "Group analysis",
+    text: "Mark the shots on a photo of the target and measure the group.",
+  },
+  {
+    id: "bc-calculator", img: "bc", time: "0:38", title: "BC Calculator", file: "bc-calculator",
+    long: "BC Calculator",
+    text: "Work out a bullet's BC from its muzzle velocity and measured drops.",
+  },
 ];
 
 export const faq = [
@@ -141,5 +177,5 @@ export const faq = [
   { q: "Does it need a connection?", a: "No. Everything is calculated on the phone. Only the weather button goes online." },
   { q: "Where is my data?", a: "Only on your device. No account and no uploads. Export a rifle or a range card to keep a copy." },
   { q: "Which devices?", a: "iPhone and iPad with iOS 16 or later. An Android version is on the way." },
-  { q: "How do I get started?", a: `Open <b>Settings › Tutorials</b> in the app, or watch the <a href="${site.links.tutorials}" target="_blank" rel="noopener">short videos</a>.` },
+  { q: "How do I get started?", a: `Open <b>Settings › Tutorials</b> in the app, or watch the <a href="${site.pages.tutorials}">short videos</a>.` },
 ];

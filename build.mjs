@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as C from "./src/content.mjs";
+import { pages } from "./src/pages.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, "src");
@@ -12,7 +13,7 @@ const { site } = C;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const read = (p) => readFileSync(join(SRC, p), "utf8");
-const VERSION = createHash("sha1").update(read("assets/site.css") + read("assets/site.js") + read("content.mjs")).digest("hex").slice(0, 8);
+const VERSION = createHash("sha1").update(read("assets/site.css") + read("assets/site.js") + read("content.mjs") + read("pages.mjs")).digest("hex").slice(0, 8);
 const SIZES = JSON.parse(read("assets/img/sizes.json"));
 const TRAJ = JSON.parse(read("data/trajectory.json"));
 
@@ -65,14 +66,15 @@ const head2 = (eyebrow, title, lede = "") => `<header class="sec-head" data-reve
     </header>`;
 
 // ------------------------------------------------------------------ sections
-const navHtml = `<a class="skip" href="#main">Skip to content</a>
+// base: "" on the home page, "../" on the pages one folder down (privacy/, support/ ...)
+const nav = (base = "") => `<a class="skip" href="#main">Skip to content</a>
 <header class="nav" data-nav>
   <div class="wrap nav-in">
-    <a class="brand" href="#top" aria-label="${site.name}, back to top"><img src="assets/img/icon-64.png" width="30" height="30" alt=""><span>${site.name}</span></a>
+    <a class="brand" href="${base ? base : "#top"}" aria-label="${base ? `${site.name}, home` : `${site.name}, back to top`}"><img src="${base}assets/img/icon-64.png" width="30" height="30" alt=""><span>${site.name}</span></a>
     <nav class="nav-links" id="nav-links" aria-label="Sections">
-      ${C.nav.map((n) => `<a href="#${n.id}">${n.label}</a>`).join("\n      ")}
+      ${C.nav.map((n) => `<a href="${base}#${n.id}">${n.label}</a>`).join("\n      ")}
     </nav>
-    <a class="nav-cta" href="#get">Get the app</a>
+    <a class="nav-cta" href="${base}#get">Get the app</a>
     <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span></button>
   </div>
 </header>`;
@@ -171,9 +173,9 @@ const tutHtml = `<section class="section section--tight" id="tutorials">
   <div class="wrap">
     ${head2("Tutorials", "Up and running in minutes.")}
     <div class="tuts">
-      ${C.tutorials.map((t) => `<a class="tut" href="${site.links.tutorials}#${t.id}" target="_blank" rel="noopener" data-reveal>
+      ${C.tutorials.map((t) => `<a class="tut" href="${site.pages.tutorials}#${t.id}" data-reveal>
         <span class="tut-img" aria-hidden="true">${shot(t.img, { alt: "", sizes: "200px" })}<span class="tut-play">${ico("play")}</span></span>
-        <span class="tut-txt"><b>${esc(t.title)}</b><span>${t.time} video<span class="sr">, opens emafd.com in a new tab</span></span></span>
+        <span class="tut-txt"><b>${esc(t.title)}</b><span>${t.time} video</span></span>
       </a>`).join("\n      ")}
     </div>
   </div>
@@ -185,7 +187,7 @@ const faqHtml = `<section class="section" id="faq">
     <div class="faq">
       ${C.faq.map((f) => `<details data-reveal><summary>${esc(f.q)}${ico("plus", "ico faq-ico")}</summary><p>${f.a}</p></details>`).join("\n      ")}
     </div>
-    <p class="faq-more">More answers on the ${extLink(site.links.support, "support page")}.</p>
+    <p class="faq-more">More answers on the <a href="${site.pages.support}">support page</a>.</p>
   </div>
 </section>`;
 
@@ -207,22 +209,23 @@ const getHtml = `<section class="section" id="get">
     </div>
     <div class="support-links">
       <a class="mail" href="mailto:${site.email}">${ico("mail")}<span>${site.email}</span></a>
-      ${extLink(site.links.support, "Support page")}
-      ${extLink(site.links.privacy, "Privacy policy")}
+      <a href="${site.pages.support}">Support page</a>
+      <a href="${site.pages.privacy}">Privacy policy</a>
     </div>
   </div>
 </section>`;
 
 const year = new Date().getFullYear();
-const footHtml = `<footer class="foot">
+const foot = (base = "") => `<footer class="foot">
   <div class="wrap">
     <div class="foot-top">
-      <a class="brand" href="#top"><img src="assets/img/icon-64.png" width="30" height="30" alt="" loading="lazy"><span>${site.name}</span></a>
+      <a class="brand" href="${base || "#top"}"><img src="${base}assets/img/icon-64.png" width="30" height="30" alt="" loading="lazy"><span>${site.name}</span></a>
       <nav aria-label="Footer">
-        ${C.nav.map((n) => `<a href="#${n.id}">${n.label}</a>`).join("")}
-        ${extLink(site.links.tutorials, "Tutorials")}
-        ${extLink(site.links.privacy, "Privacy")}
-        ${extLink(site.links.eula, "Terms")}
+        ${C.nav.filter((n) => n.id !== "support").map((n) => `<a href="${base}#${n.id}">${n.label}</a>`).join("")}
+        <a href="${base}${site.pages.tutorials}">Tutorials</a>
+        <a href="${base}${site.pages.support}">Support</a>
+        <a href="${base}${site.pages.privacy}">Privacy</a>
+        <a href="${base}${site.pages.terms}">Terms</a>
         ${extLink(site.links.web, "Web calculator")}
       </nav>
     </div>
@@ -230,14 +233,14 @@ const footHtml = `<footer class="foot">
       <p>Weather data in the iPhone and iPad app: Apple Weather. The web calculator uses weather data by ${extLink(site.links.openMeteo, "Open-Meteo.com")} (${extLink(site.links.ccby, "CC BY 4.0")}).</p>
       <p>Superior Ballistics is a calculator for sport shooting and study. Always confirm your data on the range, and follow the safety rules and the laws where you shoot.</p>
       <p>Apple, iPhone, iPad and App Store are trademarks of Apple Inc. Google Play is a trademark of Google LLC.</p>
-      <p>© ${year} ${site.maker}</p>
+      <p>© ${year} ${site.maker}. On the App Store, ${site.name} is published by ${site.publisher}.</p>
     </div>
   </div>
 </footer>`;
 
 // ------------------------------------------------------------------ page shell
 const FONTS = "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap";
-const head = (title, desc) => `<!doctype html>
+const head = (title, desc, base = "") => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -250,15 +253,15 @@ const head = (title, desc) => `<!doctype html>
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="assets/img/og.png">
+<meta property="og:image" content="${base}assets/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/img/icon-64.png" type="image/png">
-<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="icon" href="${base}assets/img/icon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="${base}assets/img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="${FONTS}" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="${FONTS}"></noscript>
-<link rel="stylesheet" href="assets/site.css?v=${VERSION}">
+<link rel="stylesheet" href="${base}assets/site.css?v=${VERSION}">
 <script>document.documentElement.classList.add("js")</script>
 </head>`;
 
@@ -274,7 +277,7 @@ const ld = {
 
 const index = `${head(site.title, site.description)}
 <body>
-${navHtml}
+${nav()}
 <main id="main">
 ${heroHtml}
 ${tabsHtml}
@@ -285,12 +288,62 @@ ${tutHtml}
 ${faqHtml}
 ${getHtml}
 </main>
-${footHtml}
+${foot()}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <script src="assets/site.js?v=${VERSION}" defer></script>
 </body>
 </html>
 `;
+
+// ------------------------------------------------------------------ pages one folder down
+const B = "../";
+const subpage = ({ title, description, eyebrow, h1, updated, lede, body }) => `${head(title, description, B)}
+<body class="sub">
+${nav(B)}
+<main id="main">
+  <header class="page-head">
+    <div class="wrap narrow">
+      <p class="eyebrow">${eyebrow}</p>
+      <h1>${esc(h1)}</h1>
+      ${lede ? `<p class="lede">${esc(lede)}</p>` : ""}
+      ${updated ? `<p class="updated">Last updated: ${updated}</p>` : ""}
+    </div>
+  </header>
+  <article class="wrap narrow doc">
+${body}
+  </article>
+</main>
+${foot(B)}
+<script src="${B}assets/site.js?v=${VERSION}" defer></script>
+</body>
+</html>
+`;
+
+const V = site.videoBase;
+const tutorialsBody = `
+<p>Each video shows where to tap. In the app, <b>Settings › Tutorials</b> also has interactive tutorials that take you through the app itself, with no connection needed. Questions: see <a href="../${site.pages.support}">Support</a>.</p>
+<div class="videos">
+  ${C.tutorials.map((t) => `<section class="video" id="${t.id}" aria-labelledby="${t.id}-h">
+    <video controls playsinline preload="none" poster="${V}${t.file}.jpg" width="585" height="1266" aria-describedby="${t.id}-d">
+      <source src="${V}${t.file}.mp4" type="video/mp4">
+    </video>
+    <div class="video-copy">
+      <p class="video-time">${ico("play", "ico")}${t.time}</p>
+      <h2 id="${t.id}-h">${esc(t.long)}</h2>
+      <p id="${t.id}-d">${esc(t.text)}</p>
+      <p class="video-open">${extLink(`${V}${t.file}.mp4`, "Open the video file")}</p>
+    </div>
+  </section>`).join("\n  ")}
+</div>`;
+const tutorialsPage = {
+  slug: "tutorials",
+  title: `Tutorials · ${site.name}`,
+  description: `Short videos of ${site.name} for iPhone and iPad: getting started, Group analysis and the BC Calculator.`,
+  eyebrow: "Tutorials",
+  h1: "Up and running in minutes.",
+  lede: "Three short videos of the iPhone app.",
+  body: tutorialsBody,
+};
 
 const notFound = `${head(`Page not found · ${site.name}`, site.description)}
 <body>
@@ -313,6 +366,11 @@ cpSync(join(SRC, "assets/site.js"), join(OUT, "assets/site.js"));
 cpSync(join(SRC, "assets/img"), join(OUT, "assets/img"), { recursive: true, filter: (p) => !p.endsWith("sizes.json") });
 writeFileSync(join(OUT, "index.html"), index);
 writeFileSync(join(OUT, "404.html"), notFound);
+for (const p of [...pages, tutorialsPage]) {
+  mkdirSync(join(OUT, p.slug), { recursive: true });
+  writeFileSync(join(OUT, p.slug, "index.html"), subpage(p));
+}
 writeFileSync(join(OUT, "robots.txt"), "User-agent: *\nAllow: /\n");
 writeFileSync(join(OUT, ".nojekyll"), "");
-console.log(`built docs/ (v${VERSION}) · App Store: ${C.APP_STORE_URL || "coming soon"} · Google Play: ${C.GOOGLE_PLAY_URL || "coming soon"}`);
+if (C.CUSTOM_DOMAIN) writeFileSync(join(OUT, "CNAME"), C.CUSTOM_DOMAIN + "\n");
+console.log(`built docs/ (v${VERSION}) · domain: ${C.CUSTOM_DOMAIN || "github.io"} · App Store: ${C.APP_STORE_URL || "coming soon"} · Google Play: ${C.GOOGLE_PLAY_URL || "coming soon"}`);

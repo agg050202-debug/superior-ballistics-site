@@ -244,6 +244,49 @@ a.store:hover { transform: translateY(-2px); }
 .nf h1 { font-size: clamp(36px, 6vw, 64px); font-weight: 800; letter-spacing: -0.04em; }
 .btn { display: inline-flex; padding: 12px 22px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; }
 
+/* ------------------------------------------------ pages one folder down (privacy, support, terms, tutorials) */
+/* the app opens tutorials/#setup and the like: jump straight to the anchor on load */
+html:has(body.sub) { scroll-behavior: auto; }
+.page-head { padding: clamp(48px, 8vw, 96px) 0 clamp(28px, 4vw, 44px); background: radial-gradient(ellipse 70% 100% at 50% 0%, var(--accent-soft), transparent 70%); }
+.page-head h1 { margin-top: 10px; font-size: clamp(38px, 6vw, 64px); font-weight: 800; letter-spacing: -0.04em; }
+.page-head .lede { margin-top: 14px; }
+.updated { margin-top: 14px; font-size: 14px; color: var(--ink-3); }
+.doc { color: var(--ink-2); }
+.doc > * + * { margin-top: 16px; }
+.doc h2 { margin-top: 48px; color: var(--ink); font-size: clamp(22px, 2.6vw, 28px); font-weight: 700; letter-spacing: -0.025em; scroll-margin-top: 12px; }
+.doc h2 + * { margin-top: 12px; }
+.doc > h2:first-child { margin-top: 8px; }
+.doc a { color: var(--accent); }
+.doc a:hover { text-decoration: underline; }
+.doc b { color: var(--ink); }
+.doc ul { display: grid; gap: 8px; padding-left: 1.3em; list-style: disc; }
+.doc li::marker { color: var(--ink-3); }
+.doc code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg-2); padding: 1px 6px; border-radius: 6px; }
+.doc .table { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.doc th, .doc td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.doc tr:last-child td { border-bottom: 0; }
+.doc th { color: var(--ink); font-weight: 600; background: var(--bg-2); }
+.doc td:first-child { color: var(--ink); width: 46%; }
+.doc .faq { margin-top: 12px; }
+.doc .faq summary { font-size: 18px; color: var(--ink); padding: 18px 0; }
+.doc .faq details p { margin: 0; }
+.contact-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(22px, 3vw, 32px); border-radius: var(--r); background: var(--bg-2); }
+.contact-card > div { flex: 1 1 340px; }
+.contact-card h2 { margin-top: 0; }
+.contact-card .btn { flex: none; color: #fff; }
+.contact-card .btn:hover { text-decoration: none; filter: brightness(1.1); }
+.videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); margin-top: 36px; }
+.video { display: grid; align-content: start; gap: 18px; padding: 14px 14px 22px; border-radius: var(--r); background: var(--bg-2); scroll-margin-top: 12px; transition: box-shadow 0.3s; }
+.video:target { box-shadow: 0 0 0 2px var(--accent); }
+.video video { width: 100%; height: auto; aspect-ratio: 585 / 1266; border-radius: 18px; background: #0b0c0e; }
+.video-copy { padding: 0 6px; }
+.video-copy > * + * { margin-top: 8px; }
+.doc .video-copy h2 { margin-top: 6px; font-size: 20px; }
+.video-time { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.video-time .ico { width: 14px; height: 14px; fill: currentColor; }
+.video-copy p { font-size: 15px; }
+
 /* reveal */
 .js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
 .js [data-reveal].is-in { opacity: 1; transform: none; }
@@ -277,6 +320,7 @@ a.store:hover { transform: translateY(-2px); }
   .hero-phones { height: 82vw; }
   .g-nav { display: none; }
   .support { flex-direction: column; align-items: flex-start; }
+  .videos { grid-template-columns: 1fr; max-width: 340px; margin-left: auto; margin-right: auto; }
 }
 @media (max-width: 520px) {
   .bento { grid-template-columns: 1fr; }

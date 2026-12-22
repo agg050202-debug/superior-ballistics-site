@@ -5,13 +5,15 @@ software for iPhone and iPad by emafd. Plain static HTML, CSS and JavaScript:
 no framework, no npm packages, no tracking.
 
 ```
-src/content.mjs     every word on the site, and the store URLs (see below)
+src/content.mjs     every word on the home page, the store URLs and the domain (see below)
+src/pages.mjs       the privacy policy, support and terms pages (tutorials/ is built from content.mjs)
 src/assets/         site.css, site.js, img/ (made by tools/images.py)
 src/data/           trajectory.json, the drop curve in "How it works"
 build.mjs           node build.mjs  ->  docs/   (the folder that gets published)
 tools/images.py     remakes src/assets/img from the app's App Store screenshots and icon
 previews/           screenshots of the site, for review only
 RESEARCH.md         notes on how app websites look (not served by Pages)
+LAUNCH-URLS.md      old emafd.com URLs, the new ones, and where the app and App Store Connect use them
 ```
 
 ## Build and preview
@@ -52,6 +54,18 @@ soon on Google Play" and links nowhere. The build prints which state it is in.
 The Pro prices are the US prices set in App Store Connect (see `site` and
 `tiers` in `src/content.mjs`); Pro is shown as coming in a later update.
 
+## Pages
+
+`node build.mjs` writes `docs/index.html` plus one folder per page: `privacy/`, `support/`,
+`terms/` and `tutorials/`, each an `index.html` with the same nav and footer. Their links
+are relative (`../`), so the site works at the github.io address and on its own domain.
+The app opens `tutorials/#setup`, `#group-analysis` and `#bc-calculator`: never rename
+those ids (`tutorials` in `src/content.mjs`). The privacy policy must match the app build
+that is on sale; `src/pages.mjs` lists, at the top, what was checked in the app's code.
+
+The tutorial videos are not in this repo: they play from `site.videoBase`
+(ballistics.emafd.com/tutorials/). Why, and how to move them here: LAUNCH-URLS.md, "Videos".
+
 ## Images
 
 `python tools/images.py` reads the sibling `PyBallistics Simplified` checkout
@@ -73,5 +87,7 @@ paid release on.
 ## Publishing
 
 `docs/` works on any static host. For GitHub Pages: Settings > Pages > Deploy
-from a branch > `main` / `docs`. The font (Inter) is loaded from Google Fonts. The page is light by default
+from a branch > `main` / `docs`. For a custom domain, set `CUSTOM_DOMAIN` in
+`src/content.mjs` (the build writes `docs/CNAME`; a CNAME file committed by GitHub's
+settings page would be deleted by the next build) and add the DNS record first. The font (Inter) is loaded from Google Fonts. The page is light by default
 and dark when the visitor's system is in dark mode.

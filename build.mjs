@@ -239,8 +239,13 @@ const foot = (base = "") => `<footer class="foot">
 </footer>`;
 
 // ------------------------------------------------------------------ page shell
+// With a domain, every page names its one public address (canonical, og:url, sitemap);
+// links and assets stay relative, so the github.io address keeps working until the switch.
+const ORIGIN = C.CUSTOM_DOMAIN ? `https://${C.CUSTOM_DOMAIN}/` : "";
+const PATHS = ["", ...pages.map((p) => p.slug + "/"), "tutorials/"];
 const FONTS = "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap";
-const head = (title, desc, base = "") => `<!doctype html>
+// path: the page's address under the site root ("" for home, "privacy/" ...); null = no canonical
+const head = (title, desc, base = "", path = "") => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -253,7 +258,10 @@ const head = (title, desc, base = "") => `<!doctype html>
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${base}assets/img/og.png">
+<meta property="og:image" content="${ORIGIN || base}assets/img/og.png">${ORIGIN && path !== null ? `
+<link rel="canonical" href="${ORIGIN}${path}">
+<meta property="og:url" content="${ORIGIN}${path}">` : ""}${path === null ? `
+<meta name="robots" content="noindex">` : ""}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${base}assets/img/icon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="${base}assets/img/icon-180.png">
@@ -273,6 +281,7 @@ const ld = {
   applicationCategory: "UtilitiesApplication",
   description: site.description,
   publisher: { "@type": "Organization", name: site.maker },
+  ...(ORIGIN ? { url: ORIGIN } : {}),
 };
 
 const index = `${head(site.title, site.description)}
@@ -297,7 +306,7 @@ ${foot()}
 
 // ------------------------------------------------------------------ pages one folder down
 const B = "../";
-const subpage = ({ title, description, eyebrow, h1, updated, lede, body }) => `${head(title, description, B)}
+const subpage = ({ slug, title, description, eyebrow, h1, updated, lede, body }) => `${head(title, description, B, slug + "/")}
 <body class="sub">
 ${nav(B)}
 <main id="main">
@@ -345,12 +354,15 @@ const tutorialsPage = {
   body: tutorialsBody,
 };
 
-const notFound = `${head(`Page not found · ${site.name}`, site.description)}
+// GitHub Pages serves 404.html for a missing path at any depth, so on the custom domain
+// (site at the root) it uses root-absolute paths; on github.io it stays relative.
+const NF = C.CUSTOM_DOMAIN ? "/" : "";
+const notFound = `${head(`Page not found · ${site.name}`, site.description, NF, null)}
 <body>
 <main id="main" class="wrap nf">
-  <img src="assets/img/icon-180.png" width="88" height="88" alt="">
+  <img src="${NF}assets/img/icon-180.png" width="88" height="88" alt="">
   <h1>Page not found.</h1>
-  <a class="btn" href="./">Back to ${site.name}</a>
+  <a class="btn" href="${NF || "./"}">Back to ${site.name}</a>
 </main>
 </body>
 </html>
@@ -370,7 +382,12 @@ for (const p of [...pages, tutorialsPage]) {
   mkdirSync(join(OUT, p.slug), { recursive: true });
   writeFileSync(join(OUT, p.slug, "index.html"), subpage(p));
 }
-writeFileSync(join(OUT, "robots.txt"), "User-agent: *\nAllow: /\n");
+writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\n${ORIGIN ? `\nSitemap: ${ORIGIN}sitemap.xml\n` : ""}`);
+if (ORIGIN) writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${PATHS.map((p) => `  <url><loc>${ORIGIN}${p}</loc></url>`).join("\n")}
+</urlset>
+`);
 writeFileSync(join(OUT, ".nojekyll"), "");
 if (C.CUSTOM_DOMAIN) writeFileSync(join(OUT, "CNAME"), C.CUSTOM_DOMAIN + "\n");
 console.log(`built docs/ (v${VERSION}) · domain: ${C.CUSTOM_DOMAIN || "github.io"} · App Store: ${C.APP_STORE_URL || "coming soon"} · Google Play: ${C.GOOGLE_PLAY_URL || "coming soon"}`);

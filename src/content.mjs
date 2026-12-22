@@ -23,7 +23,7 @@ export const GOOGLE_PLAY_URL = "";
 // LAUNCH-URLS.md). Empty = the github.io address. When set, the build writes docs/CNAME;
 // it must be set HERE, because every build empties docs/ and would delete a CNAME file
 // that GitHub's settings page committed. Set it only together with the DNS record.
-export const CUSTOM_DOMAIN = "";
+export const CUSTOM_DOMAIN = "superiorballistics.emafd.com"; // chosen by Ángel, 21 Dec 2026
 // ---------------------------------------------------------------------------
 
 export const site = {

@@ -89,5 +89,8 @@ paid release on.
 `docs/` works on any static host. For GitHub Pages: Settings > Pages > Deploy
 from a branch > `main` / `docs`. For a custom domain, set `CUSTOM_DOMAIN` in
 `src/content.mjs` (the build writes `docs/CNAME`; a CNAME file committed by GitHub's
-settings page would be deleted by the next build) and add the DNS record first. The font (Inter) is loaded from Google Fonts. The page is light by default
+settings page would be deleted by the next build) and add the DNS record first. With a domain set, the build
+also writes `sitemap.xml`, a `Sitemap:` line in `robots.txt`, a canonical link and `og:url`
+on every page, and root-absolute paths in `404.html` (GitHub serves it at any depth).
+Domain since 21 Dec 2026: superiorballistics.emafd.com; publish steps in LAUNCH-URLS.md. The font (Inter) is loaded from Google Fonts. The page is light by default
 and dark when the visitor's system is in dark mode.
